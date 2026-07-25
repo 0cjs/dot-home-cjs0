@@ -56,6 +56,8 @@ Tab: complete
 
 # Ctrl-O-Ctrl-I: Macros that insert text (similar to my vimrc)
 "\C-o\C-ib":    "~/.local/bin/"       #  b - ~/.local/bin/
+"\C-o\C-ic":    "dent-share dir "     #  c - container share program
+"\C-o\C-ie":    "$(dent-share dir "   #  e - execute container share program
 "\C-o\C-id":    "$(i-date)"           #  d - date, ISO format: YYYY-MM-DD
 "\C-o\C-i\C-d": "$(idat)"             # ^d - date, short format: YYMMDD
 "\C-o\C-ih":    "~/co/public/gh/"     #  g - GitHub public repos
