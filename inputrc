@@ -55,20 +55,20 @@ Tab: complete
 "\C-o*":   glob-expand-word         # <C-x g>  Insert all glob expansions
 
 # Ctrl-O-Ctrl-I: Macros that insert text (similar to my vimrc)
-"\C-o\C-ib":    "~/.local/bin/"     # b  - ~/.local/bin/
-"\C-o\C-id":    "$(i-date)"         # d  - date, ISO format: YYYY-MM-DD
-"\C-o\C-i\C-d": "$(idat)"           # ^D - date, short format: YYMMDD
-"\C-o\C-ih":    "~/co/public/gh/"   #  g - GitHub public repos
-"\C-o\C-il":    "~/co/public/gl/"   #  l - GitLab public repos
-"\C-o\C-im":    "$(mbase)"          # get merge base
-"\C-o\C-i\C-m": "main@{u}"
-"\C-o\C-iM":    "master@{u}"
-"\C-o\C-iP":    "LD_LIBRARY_PATH"   #  P
-"\C-o\C-is":    "~/co/sensitive/"   #  s - sensitive (non-public) repos
-"\C-o\C-iS":    "SSH_AUTH_SOCK"     #  S
-"\C-o\C-i\C-u": "@{u}"
-"\C-o\C-iv":    "vim/cjs.d/"
-"\C-o\C-iw":    "--word-diff=color "
+"\C-o\C-ib":    "~/.local/bin/"       #  b - ~/.local/bin/
+"\C-o\C-id":    "$(i-date)"           #  d - date, ISO format: YYYY-MM-DD
+"\C-o\C-i\C-d": "$(idat)"             # ^d - date, short format: YYMMDD
+"\C-o\C-ih":    "~/co/public/gh/"     #  g - GitHub public repos
+"\C-o\C-il":    "~/co/public/gl/"     #  l - GitLab public repos
+"\C-o\C-im":    "$(mbase)"            #  m - get merge base
+"\C-o\C-i\C-m": "main@{u}"            # ^m
+"\C-o\C-iM":    "master@{u}"          #  M
+"\C-o\C-iP":    "LD_LIBRARY_PATH"     #  P
+"\C-o\C-is":    "~/co/sensitive/"     #  s - sensitive (non-public) repos
+"\C-o\C-iS":    "SSH_AUTH_SOCK"       #  S
+"\C-o\C-i\C-u": "@{u}"                # ^u
+"\C-o\C-iv":    "vim/cjs.d/"          #  v
+"\C-o\C-iw":    "--word-diff=color "  #  w
 
 ####################################################################
 #   Command-mode bindings
