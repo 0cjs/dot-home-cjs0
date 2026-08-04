@@ -15,10 +15,12 @@
 #   in turn.
 #
 set -Eeuo pipefail
+trap 'ec=$?; echo 1>&2 "INTERNAL ERROR: ec=$ec line=$LINENO cmd=$BASH_COMMAND";
+      exit $ec;' ERR
 
 CONF=$(dirname "$0")/../conf/tmate.copy
 [[ -r $CONF ]] || CONF=~/.home/cjs0/conf/tmate.copy
-tmate source-file "$CONF"
+tmate source-file "$CONF" || true    # ignore errs from older tmate versions
 
 #   XXX these should be moved to conf/tmate.prefix-CtrlA and sourced.
 tmate set-option -g prefix C-a
