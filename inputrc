@@ -54,6 +54,11 @@ Tab: complete
 "\C-o8":   glob-list-expansions     # <C-x *>  List all glob expansions
 "\C-o*":   glob-expand-word         # <C-x g>  Insert all glob expansions
 
+#   Not sure which of these I like best. '^Oe' best matches above.
+"\C-e":         shell-expand-line   # immediately expand all substitutions
+"\C-o\C-e":     shell-expand-line   # immediately expand all substitutions
+"\C-oe":        shell-expand-line   # immediately expand all substitutions
+
 # Ctrl-O-Ctrl-I: Macros that insert text (similar to my vimrc)
 "\C-o\C-ib":    "~/.local/bin/"       #  b - ~/.local/bin/
 "\C-o\C-ic":    "dent-share dir "     #  c - container share program
