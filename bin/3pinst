@@ -142,7 +142,7 @@ inst_ghcup() {
     #   This is printed by the GHCup installer (bootstrap-haskell), but is
     #   actually just the output of `ghcup tool-requirements`.
     ghcup_reqs=(build-essential curl libffi-dev libffi8 libgmp-dev
-        libgmp10 libncurses-dev libncurses5 libtinfo5 pkg-config)
+        libgmp10 libncurses-dev pkg-config)
     sudo apt install -y ${ghcup_reqs[@]} ${other_reqs[@]}
 
     #   We do _not_ set GHCUP_USE_XDG_DIRS; for details see:
