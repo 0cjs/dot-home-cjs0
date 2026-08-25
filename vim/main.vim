@@ -678,6 +678,9 @@ map gc% %"+y%
 map gcv "+p
 map gcp "+p
 map gcP "+P
+" Paste X11 primary instead of clipboard
+map gco "*p
+map gcO "*P
 " "Paste into input mode" for local buffer
 map gci :setlocal invpaste paste?<CR>
 
