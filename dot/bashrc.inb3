@@ -8,12 +8,6 @@ become() {
 }
 ber()   { become root "$@"; }
 
-cjsguest()  {
-    source ~/.bashrc    # in case there are any updates we need to bring in
-    source ~/.home/cjs0/guest-setup
-}
-cjsvi() { source ~/.vim/cjs; }
-
 alias wr='wr_literal #'
 wr_literal() {
     cmd=$(fc -l -n -1 | sed -e 's/^[[:space:]]*wr //')
