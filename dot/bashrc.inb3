@@ -8,6 +8,10 @@ become() {
 }
 ber()   { become root "$@"; }
 
+#   DECSCNM reverse video toggle: swap foreground and background colours.
+#   Handy for programs using colours incompatible with light backgrounds.
+reverse() { printf '\e[?5t'; }
+
 alias wr='wr_literal #'
 wr_literal() {
     cmd=$(fc -l -n -1 | sed -e 's/^[[:space:]]*wr //')
