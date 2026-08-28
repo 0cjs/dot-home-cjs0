@@ -10,7 +10,13 @@ ber()   { become root "$@"; }
 
 #   DECSCNM reverse video toggle: swap foreground and background colours.
 #   Handy for programs using colours incompatible with light backgrounds.
-reverse() { printf '\e[?5t'; }
+reverse() {
+    if [[ -n ${TMUX:-} ]]; then
+        printf '\ePtmux;\e\e[?5t\e\\'  # tmux/tmate passthrough
+    else
+        printf '\e[?5t'
+    fi
+}
 
 alias wr='wr_literal #'
 wr_literal() {
