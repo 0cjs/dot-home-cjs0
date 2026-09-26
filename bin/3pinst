@@ -239,6 +239,15 @@ inst_nodejs() {
     tar --strip-components=1 -xf "$tarball"
 }
 
+inst_arduinocli() {
+    no_additional_args "$@"
+    local url=https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh 
+    curl -fsSL "$url" | BINDIR=~/.local/bin sh
+    # arduino-cli core update-index
+    # arduino-cli core install arduino:avr  # AVR core plus avr-gcc and avrdude, in ~/.arduino15
+    # arduino-cli board details -b arduino:avr:pro   # lists the cpu= options
+}
+
 inst_nix() {
     [[ "$@" = *--daemon* || "$@" = *--no-daemon* ]] \
         || die 2 'must specify --daemon or --no-daemon'
