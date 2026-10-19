@@ -1,5 +1,8 @@
 "   cjs reconfigurations based on file type
 "
+"   These may be skipped on any read/write/whatever operation with
+"   `:noautocmd edit …`, `:noa write …`  and similar. See |autocmd-disable|.
+"
 "   Note that this should _not_ be named `filetype.vim` because that's
 "   a standard Vim file. (And possibly we should be calling that?)
 
