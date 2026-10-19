@@ -140,12 +140,24 @@ autocmd! BufReadPost *.{lst,dis}  setlocal filetype=
 
 " ===== Encrypted file editing  =======================================
 
-" Edit gpg-encrypted ascii-armoured files
-autocmd! BufReadPre,FileReadPre      *.asc  setlocal viminfo= bin
-autocmd  BufReadPost,FileReadPost    *.asc  '[,']!gpg -q -d
-autocmd  BufReadPost,FileReadPost    *.asc  setlocal nobin
-autocmd! BufWritePre,FileWritePre    *.asc  setlocal bin
-autocmd  BufWritePre,FileWritePre    *.asc  '[,']!gpg -e
-autocmd  BufWritePost,FileWritePost  *.asc  undo
-autocmd  BufWritePost,FileWritePost  *.asc  setlocal nobin
+" Transparently edit *.asc files that are gpg-encrypted ASCII-armoured
+" messages (also decrypted when :read); other *.asc files are left alone.
+" For a new file, :Gpg before the first write to have it encrypted.
 
+function! s:armoured(f) abort
+    return filereadable(a:f)
+        \ && get(readfile(a:f, '', 1), 0, '') =~# '^-----BEGIN PGP MESSAGE-----'
+endfunction
+
+command! Gpg  let b:gpg = 1 | setlocal viminfo= noswapfile noundofile
+
+augroup gpgedit
+    autocmd!
+    " exe wrappers: a bare :! filter would swallow the following |s.
+    autocmd BufReadPre   *.asc  let b:gpg = s:armoured(expand('<afile>'))
+        \ | if b:gpg | setlocal viminfo= noswapfile noundofile bin | endif
+    autocmd BufReadPost  *.asc  if b:gpg | exe "'[,']!gpg -q -d" | setlocal nobin | endif
+    autocmd FileReadPost *.asc  if s:armoured(expand('<afile>')) | exe "'[,']!gpg -q -d" | endif
+    autocmd BufWritePre  *.asc  if get(b:, 'gpg') | setlocal bin | exe "'[,']!gpg -a -e" | endif
+    autocmd BufWritePost *.asc  if get(b:, 'gpg') | undo | setlocal nobin | endif
+augroup END Edit gpg-encrypted ascii-armoured files
