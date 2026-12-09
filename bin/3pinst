@@ -264,6 +264,36 @@ inst_nix() {
     # • NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 }
 
+inst_docker() {
+    [[ -r /etc/debian_version ]] \
+        || die 1 '3pinst docker works on Debian-based systems only'
+
+    #   The following is mostly copy-paste from:
+    #   • https://docs.docker.com/engine/install/debian/
+
+    # Add Docker's official GPG key:
+    sudo apt update
+    sudo apt install -y ca-certificates curl
+    sudo install -m 0755 -d /etc/apt/keyrings
+    sudo curl -fsSL https://download.docker.com/linux/debian/gpg \
+        -o /etc/apt/keyrings/docker.asc
+    sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+    # Add the repository to Apt sources:
+    sudo tee /etc/apt/sources.list.d/docker.sources <<EOF >/dev/null
+Types: deb
+URIs: https://download.docker.com/linux/debian
+Suites: $(. /etc/os-release && echo "$VERSION_CODENAME")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+
+    echo '===== TODO:'
+    echo 'etckeeper add/commit, sudo apt update, then'
+    echo 'sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin'
+}
+
 ####################################################################
 #   Main
 
