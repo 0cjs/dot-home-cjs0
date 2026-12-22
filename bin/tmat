@@ -1,0 +1,194 @@
+#!/usr/bin/env bash
+#
+#   tmat - start/reattach a tmate session using a specified config
+#
+#   This runs `tmate` using a specified config or chosing the config
+#   automatically based on the CWD. It also registers the session using
+#   [dent]'s `dhsare tmate` mechanism, if dent is available. See usage()
+#   below for full details.
+#
+#   [dent]: https://github.com/cynic-net/dent.git
+#
+set -Eeuo pipefail
+
+CONFDIR=~/.local/share/tmat
+
+die() { local ec=$1; shift; echo >&2 "$(basename "$0"):" "$@"; exit $ec; }
+
+#   Print the #tmat-path values in config file $1.
+paths() {
+    sed -n -e 's/[[:space:]]*$//' -e 's/^#tmat-path:[[:space:]]*//p' "$1"
+}
+
+#   Echo the single name in $2…, fail if none, or die if more than one.
+#   (Name lists are space-separated strings, not arrays: with `set -u`
+#   Bash <4.4, as on MacOS, fails on expanding an empty array.)
+one() {
+    local what=$1; shift
+    case $# in
+        0)  return 1;;
+        1)  echo "$1";;
+        *)  die 1 "$what: $*; specify one with -c";;
+    esac
+}
+
+#   Echo the name of the config selected by the CWD.
+choose() {
+    local cwd=$(pwd -P)/ f n p q best=-1 bests= defs=
+    for f in "${confs[@]}"; do
+        n=$(basename "$f" .conf)
+        while read -r p; do
+            p=${p%/}; p=${p:-/}     # trailing / doesn't count for length
+            case $p in
+                '*')        defs="$defs $n"; continue;;
+                '~'|'~/'*)  q=$HOME${p#\~};;
+                /*)         q=$p;;
+                *)          q=;;
+            esac
+            if [[ -n $q ]]; then
+                [[ -d $q ]] && q=$(cd -P "$q" && pwd)
+                [[ $cwd == "${q%/}/"* ]] || continue
+            else
+                [[ $cwd == */"$p"/* ]] || continue
+            fi
+            if   (( ${#p} > best )); then best=${#p}; bests=$n
+            elif (( ${#p} == best )) && [[ " $bests " != *" $n "* ]]; then
+                bests="$bests $n"
+            fi
+        done < <(paths "$f")
+    done
+    one 'equal-length #tmat-path matches' $bests \
+        || one 'multiple default configs' $defs \
+        || die 1 'no #tmat-path match and no default; specify one with -c'
+}
+
+#   Internal: `tmat -R NAME [CONTAINER]` is run in the background in a new
+#   session's first pane to record its ssh command once it's connected.
+record() {
+    local name=$1 dent=${2:-} ro=
+    [[ -n $dent ]] && { export DENT_CONTAINER=$dent; ro=-r; }
+    for _ in {1..60}; do
+        if [[ -n $(tmate display -p '#{tmate_ssh}' 2>/dev/null) ]]; then
+            dshare tmate $ro "$name"
+            return
+        fi
+        sleep 1
+    done
+    die 1 'no tmate connection after 60 s; ssh command not recorded'
+}
+[[ ${1:-} == -R ]] && { shift; record "$@"; exit; }
+
+####################################################################
+#   Usage
+
+usage() {
+    local p=$(basename "$0") d=${CONFDIR/#$HOME/\~}
+    cat >&2 <<____
+Usage: $p [-c CONFIG] [-d CONTAINER] [NAME]
+       $p -l
+
+Start a tmate session named NAME using the tmate config file
+$d/CONFIG.conf. If a session of that name with that config
+is already running (e.g., you detached), reattach to it instead.
+
+NAME defaults to \$LC_NOTLC_XTITLE, as set by \`xt NAME\`, so that after
+\`xt\` a plain \`$p\` restarts or reattaches the same session. It is an
+error if neither is set.
+
+CONFIG, if not given with -c, is chosen from lines in the *.conf files of the
+form \`#tmat-path: PATH\` (tmate ignores these as comments), matched against
+the CWD with symlinks resolved:
+  - A PATH starting with \`/\` or \`~\` matches if the CWD is PATH or below it.
+  - Any other PATH matches whole path components anywhere in the CWD; e.g.,
+    \`co/foo/bar\` matches /u/misc/co/foo/bar/baz but not
+    /home/xco/foo/bar.
+  - Of the matches, the config with the longest PATH is used.
+  - With no match, the config with \`#tmat-path: *\` (the default) is used.
+  - It is an error if there is more than one candidate (two equal-length
+    PATH matches, or no PATH match and more than one default) or none. In
+    this case, specify the config with -c.
+
+Once the session has connected to its tmate server, if \`dshare\` is
+installed, the session's ssh command is recorded with \`dshare tmate NAME\`
+for \`dshare copy-tmate\`. Inside a Dent container (\$DENT_CONTAINER set)
+this is the read-write command. On the host it is done only with -d, and
+records the read-only command for that container.
+
+Options:
+  -c CONFIG     use CONFIG instead of choosing one from the CWD
+  -d CONTAINER  (on the host only) record the read-only ssh command for
+                Dent container CONTAINER
+  -h            print this message
+  -l            list available configs with their #tmat-path lines
+____
+    exit 2
+}
+
+####################################################################
+#   Argument and config parsing
+
+config=
+dent=
+list=false
+while getopts ':c:d:hl' opt; do case $opt in
+    c)  config=$OPTARG;;
+    d)  dent=$OPTARG;;
+    l)  list=true;;
+    h)  usage;;
+    :)  die 2 "option -$OPTARG requires an argument";;
+    *)  die 2 "unknown option -$OPTARG; -h for help";;
+esac; done
+shift $((OPTIND - 1))
+[[ $# -le 1 ]] || die 2 "too many arguments; -h for help"
+#   Inside a container only its own share dir is mounted.
+[[ -n $dent && -n ${DENT_CONTAINER:-} ]] \
+    && die 2 "-d not allowed inside a Dent container ($DENT_CONTAINER)"
+name=${1:-${LC_NOTLC_XTITLE:-}}
+$list || [[ -n $name ]] || die 2 'no NAME given and $LC_NOTLC_XTITLE not set'
+
+shopt -s nullglob
+confs=("$CONFDIR"/*.conf)
+(( ${#confs[@]} )) || die 1 "no *.conf files in $CONFDIR"
+
+if $list; then
+    for f in "${confs[@]}"; do
+        printf '%-12s %s\n' "$(basename "$f" .conf)" "$(paths "$f" | xargs)"
+    done
+    exit 0
+fi
+
+if [[ -n $config ]]; then
+    [[ -r $CONFDIR/$config.conf ]] || die 1 "no config '$config'; -l to list"
+else
+    config=$(choose)
+fi
+
+####################################################################
+#   Main
+
+#   tmux session names may not contain `:` or `.`; socket names are kept
+#   to safe characters. One server (socket) per config and name.
+sess=${name//[:.]/_}
+sockdir=${TMPDIR:-/tmp}
+sockdir=${sockdir%/}/tmat-$UID
+mkdir -p -m 700 "$sockdir"
+sock=$sockdir/$config-${sess//[^A-Za-z0-9_-]/_}
+
+if [[ -S $sock ]]; then
+    tmate -S "$sock" has-session 2>/dev/null && {
+        echo >&2 "tmat: reattaching $config session $sess"
+        exec tmate -S "$sock" attach
+    }
+    rm -f "$sock"           # stale: server has exited
+fi
+
+#   Run `tmat -R` in the first pane only if there's something to record.
+shcmd=
+if command -v dshare >/dev/null && [[ -n ${DENT_CONTAINER:-}$dent ]]; then
+    self=$(cd "$(dirname "$0")" && pwd -P)/$(basename "$0")
+    shcmd="$(printf '%q -R %q %q' "$self" "$name" "$dent") &"
+    shcmd+=' exec "${SHELL:-sh}" -l'
+fi
+echo >&2 "tmat: starting $config session $sess"
+exec tmate -S "$sock" -f "$CONFDIR/$config.conf" \
+    new-session -s "$sess" -n "$name" ${shcmd:+"$shcmd"}
