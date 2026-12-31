@@ -8,7 +8,7 @@ trap '
 ' ERR
 
 print_xt() {
-    echo 'xt() { eval $($HOME/.local/bin/xtitle -e "$@"); }'
+    echo 'xt() { eval "$($HOME/.local/bin/xtitle -e "$@")"; }'
 }
 
 set_keyinfo() {
@@ -105,7 +105,7 @@ while [[ $# -gt 0 ]]; do case "$1" in
     -e) shift; echo_xtitle=true;;
     -k) shift; get_keyinfo=false;;
     -x) shift; print_xt; exit 0;;
-    -*) echo 2>&1 "$(basename $0): Unkown option: $1"; usage;;
+    -*) echo 1>&2 "$(basename $0): Unknown option: $1"; usage;;
      *) break;;
 esac; done
 [[ $# -gt 0 ]] && LC_NOTLC_XTITLE="$*"
@@ -118,5 +118,5 @@ bel=$(echo -n _ | tr _ '\007')
 
 blank='        '
 echo >/dev/tty -n "$esc]0;${LC_NOTLC_XTITLE:-$blank} | $host | $keyinfo | $dir$bel"
-$echo_xtitle && echo "export LC_NOTLC_XTITLE='$LC_NOTLC_XTITLE'"
+$echo_xtitle && printf 'export LC_NOTLC_XTITLE=%q\n' "${LC_NOTLC_XTITLE:-}"
 exit 0
